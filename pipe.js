@@ -225,7 +225,7 @@ export function createPipe({ canvas, labels, reduce, stations = [], on = {}, map
   // cada 10 s), 10 é um snapshot por segundo. Os efeitos de cada publicação duram sempre o mesmo em
   // segundos de tela, em qualquer velocidade, e seguem esta pauta (o fluxograma usa a mesma)
   const T = { read: 0.4, sweep: 1.1, clean: 1.65, cleanDur: 0.9, fly0: 0.75, fly1: 1.3, fly: 1.1, agol: 1.85, gem: 2.6 };
-  let e = 60, lx = 0, lw = 0, raf = 0, last = 0, W = 1, H = 1, pose = 0, narrow = false, speed = 10, pubT = -99;
+  let e = 60, lx = 0, lw = 0, raf = 0, last = 0, W = 1, H = 1, pose = 0, narrow = false, phone = false, speed = 10, pubT = -99;
   // a rolagem só mexe na tampa do notebook: lidIn vai de 0 a 1 enquanto a seção sobe na tela, lidOut de 0 a
   // 1 enquanto ela sai por cima
   let lidIn = 1, lidOut = 0;
@@ -346,10 +346,11 @@ export function createPipe({ canvas, labels, reduce, stations = [], on = {}, map
     if (hitQ.length) hitQ = hitQ.filter(([t, k, P]) => { if (tS >= t) { P.sHit[k] = t; P.sg.attributes.aHit.needsUpdate = true; return false; } return true; });
     if (pDirty) { pDirty = false; for (const k of ["position", "aB", "aT", "aC"]) pg.attributes[k].needsUpdate = true; }
     place(snap ? 1 : 1 - Math.exp(-dt * 2.4), snap);
-    anchors.janela.set(lx, SH + 0.55, -SD / 2);
-    anchors.folga.set((info.a - e) * HF + 1.5 * HF, SH + 0.2, 0);
+    anchors.janela.set(phone ? lx - lw * 0.14 : lx, SH + 0.55, -SD / 2);
+    // no celular a folga e a limpeza vão para baixo do bloco (o CSS pendura o texto abaixo do ponto)
+    anchors.folga.set((info.a - e) * HF + 1.5 * HF, phone ? -0.35 : SH + 0.2, phone ? SD / 2 : 0);
     anchors.agora.set(0.06, 2.55, SD / 2 + 0.2);
-    anchors.limpeza.set((info.i0 - 3 - e) * HF, 0.75, SD / 2);
+    anchors.limpeza.set((info.i0 - 3 - e) * HF, phone ? -0.35 : 0.75, SD / 2);
     // os títulos são rótulos de texto, como os da janela: ficam acima do canto de cada painel e aparecem com ele
     for (const [k, P] of [["arcgis", pA], ["gemeo", pG]]) {
       P.rig.updateMatrixWorld(true); P.pan.localToWorld(anchors[k].set(-PAN.w / 2 - 0.07, PAN.h + 0.22, 0));
@@ -370,8 +371,11 @@ export function createPipe({ canvas, labels, reduce, stations = [], on = {}, map
     renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 1.25)); renderer.setSize(W, H, false);
     camera.aspect = W / H;
     // na tela estreita a câmera recua para a fila inteira caber
-    camera.fov = W / H < 1.5 ? 40 : 30;
-    narrow = W / H < 1.5;
+    // no celular o enquadramento é pela largura, qualquer que seja a altura que sobrou para o bloco: a
+    // abertura vertical muda para a horizontal ficar igual, até o limite em que o bloco ainda cabe de pé
+    phone = innerWidth <= 600;
+    camera.fov = phone ? 2 * Math.atan(Math.max(0.466 / camera.aspect, 0.2)) * 180 / Math.PI : W / H < 1.5 ? 40 : 30;
+    narrow = phone || W / H < 1.5;
     // na tela estreita o painel fica menor, para caber abaixo do seletor de velocidade
     [pA, pG].forEach((P, i) => { P.rig.scale.setScalar(narrow ? 0.6 : 1); P.rig.position.set(narrow ? (i ? -1.5 : -3.3) : P.x, P.y + (narrow ? 0.15 : 0), P.z); });
     camera.updateProjectionMatrix();

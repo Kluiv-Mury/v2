@@ -155,7 +155,9 @@
   let Z1 = 2.6, camM = 1;   // camM: na entrada a câmera começa um pouco mais perto e assenta
   const cam = { x: 0, y: 0, z: 1 };   // a câmera em números: quem desenha por cima do mapa (canvas, lente) lê daqui
   const camera = p => {
-    const vw = innerWidth, vh = innerHeight, mob = !wide();
+    // a altura é a do palco (100svh), não a da janela: no celular a janela muda quando a barra do navegador
+    // some ou volta, e o mapa saltava a cada vez
+    const vw = innerWidth, vh = $(".hero-stage").clientHeight || innerHeight, mob = !wide();
     const zA = (mob ? 0.95 : Math.max(1.1, Math.min(1.75, vw / 900))) * camM, zB = mob ? 2.1 : 2.6;
     const ax = mob ? 0.62 : 0.66, ay = mob ? 0.34 : 0.42;
     const A = { x: vw * ax - 450 * zA, y: vh * ay - 430 * zA, z: zA };
@@ -658,12 +660,15 @@
       if (live.length >= 12) return setJams(live, "agora");
       return fetch("transito-retrato.json").then(r => r.json()).then(s => setJams(s.trechos, `retrato · ${new Intl.DateTimeFormat("pt-BR", { day: "numeric", month: "numeric", hour: "2-digit", minute: "2-digit", timeZone: "America/Sao_Paulo" }).format(new Date(s.retrato))}`));
     }).catch(() => fetch("transito-retrato.json").then(r => r.json()).then(s => setJams(s.trechos, "retrato")).catch(() => {}));
-    import("./scene.js?v=202611131700").then(m => {
+    import("./scene.js?v=202611271200").then(m => {
       trip = m.createTrip({ canvas: $("#tripGL"), stations: [...stations.values()], term, geo: window.KMGEO || { cams: [], gauges: [], routes: [] }, layers: lay, mapSrc: "mapa-niteroi.svg", tagEls: tripTags, onFocus: userLayer });
       trip.setBikes(); if (wazePts) trip.setWaze(wazePts); if (jams) paintJams();
       tripTo(tripP);
+      // na tela estreita a cena é enquadrada no que sobra acima de cada legenda
+      const tripRoom = () => { const box = $("#tripCaps"); trip.room(caps.map(c => box.offsetTop + c.offsetTop)); };
+      tripRoom(); document.fonts && document.fonts.ready.then(tripRoom);
       if (tripVisible) trip.start();
-      addEventListener("resize", () => trip.resize());
+      addEventListener("resize", () => { trip.resize(); tripRoom(); });
       requestAnimationFrame(() => tripEl.classList.add("gl"));
     }).catch(tripFlat);
   };
@@ -714,17 +719,17 @@
     { t: "Como ler", k: "dois flows, um passo de cada vez", p: "A coleta (1 → 2) tira uma foto das 65 estações a cada 10 s; a publicação (3 → 4 → 5) junta as fotos dos últimos minutos e atualiza o mapa, uma vez por minuto. Cada ficha do bloco é uma foto; cada quadradinho, uma estação (mais clara, mais cheia). Mude a velocidade em 1×, 5× ou 10×.",
       n: Object.keys(NODES), e: [], stats: true, pose: 0, look: { delta: 0.5 } },
     { t: "Coleta", k: "nitbike_snapshot_flow", p: "A cada 10 s: autentica na API, busca as 65 estações e grava uma linha por estação na tabela nitbike_snapshot, com a hora da coleta. Sem nova tentativa: se falha, aquele snapshot fica faltando.",
-      n: ["api", "coleta", "pg"], e: ["api-coleta", "coleta-pg"], pose: 0, look: { delta: 0.3 }, log: () => [["nitbike_snapshot_flow", "INFO", "65 estações gravadas · {agora}"]] },
+      n: ["api", "coleta", "pg"], f: ["coleta", "pg"], e: ["api-coleta", "coleta-pg"], pose: 0, look: { delta: 0.3 }, log: () => [["nitbike_snapshot_flow", "INFO", "65 estações gravadas · {agora}"]] },
     { t: "PostgreSQL", k: "nitbike_snapshot", p: "Guarda os snapshots até a publicação usá-los. A fila anda sozinha: o novo entra no “agora”, os antigos vão ficando para trás até a limpeza.",
       n: ["pg"], e: ["coleta-pg"], pose: 0, look: { delta: 0.4 }, log: () => [["nitbike_snapshot", "", `${pipeRows} snapshots no banco · ${fmt(pipeRows * 65)} linhas`]] },
     { t: "Publicação", k: "nitbike_flow_arcgis", p: "Uma vez por minuto, a publicação lê os últimos 5 minutos do banco: 30 fotos de uma vez, a janela laranja. As fotos dos últimos 30 segundos ficam de fora, porque ainda podem estar sendo gravadas. As que acabaram de entrar na janela acendem.",
       n: ["pg", "pub"], e: ["pg-pub"], pose: 0, look: { delta: 0.6 }, log: () => [["nitbike_flow_arcgis", "INFO", "Janela de processamento configurada: 5 minutos (lag de segurança: 30 segundos) · {de} → {ate}"], ["próxima publicação", "", `em ${pipeNext} s`]] },
     { t: "Total e pico", k: "nitbike_total_bikes_flow", p: "Subflow chamado no começo de cada publicação. Soma as bikes paradas nas estações e compara com o pico guardado na camada. Só troca o pico quando o total passa dele, o que acontece de madrugada.",
-      n: ["api", "total", "pub", "agol"], e: ["api-total", "total-pub", "total-agol"], pose: 0, look: { delta: 0.4 }, big: true, log: () => [["total_bikes", "INFO", `Novo valor (${lastRead ? fmt(lastRead.bikes) : "—"}) não é maior que o atual. Não atualizando.`]] },
+      n: ["api", "total", "pub", "agol"], f: ["total"], e: ["api-total", "total-pub", "total-agol"], pose: 0, look: { delta: 0.4 }, big: true, log: () => [["total_bikes", "INFO", `Novo valor (${lastRead ? fmt(lastRead.bikes) : "—"}) não é maior que o atual. Não atualizando.`]] },
     { t: "Entradas, saídas e fluxo", k: "calculate_flow", p: "A publicação compara cada snapshot da janela com o seguinte: se a contagem sobe, entraram bikes; se cai, saíram. Fluxo é a soma, e os rankings ordenam as estações por entradas, saídas e fluxo.",
       n: ["pg", "pub"], e: ["pg-pub"], pose: 0, look: { delta: 1 }, log: () => [["load_snapshots", "INFO", "[Snapshots] Total: 1950 | Estações únicas: 65"], ["calculate_flow", "INFO", "entradas, saídas e fluxo por estação · rankings ordenados"], ["na tela", "", `<span class="up">▲ ${pipeUD[0]} subidas</span> · <span class="dn">▼ ${pipeUD[1]} quedas</span> entre snapshots da janela (simulação)`]] },
     { t: "ArcGIS Online", k: "update_arcgis", p: "Converte a latitude e a longitude de cada estação para SIRGAS 2000 / UTM 23S (EPSG 31983) e grava os pontos com bikes, vagas, entradas, saídas, fluxo e rankings.",
-      n: ["pub", "agol", "total"], e: ["pub-agol", "total-agol"], pose: 0, look: { delta: 0.3 }, log: () => [["update_arcgis", "INFO", "ArcGIS atualizado sem truncate | updates=66 | adds=0"]] },
+      n: ["pub", "agol", "total"], f: ["pub", "agol"], e: ["pub-agol", "total-agol"], pose: 0, look: { delta: 0.3 }, log: () => [["update_arcgis", "INFO", "ArcGIS atualizado sem truncate | updates=66 | adds=0"]] },
     { t: "Limpeza", k: "clear_old_data", p: "Depois de ler a janela, a publicação apaga do banco o que ficou antes dela. A tabela nunca cresce: guarda só os poucos minutos de que a próxima publicação precisa.",
       n: ["pub", "pg"], e: ["pub-pg"], pose: 0, look: { delta: 0.3 }, log: () => [["clear_old_data", "INFO", "DELETE FROM nitbike_snapshot WHERE collected_at < {de}"], ["nitbike_flow_arcgis", "OK", "Finished in state Completed()"]] },
     { t: "Gêmeo Digital", k: "a camada no mapa", p: "O Gêmeo lê a camada e mostra as estações no mapa da cidade, ao lado das outras fontes. Do snapshot ao mapa: um minuto.",
@@ -741,8 +746,8 @@
   const pcaps = $$(".pcap", pipeEl), pdots = $$("#pipeDots button"), pnodes = $$(".pf-n", pf), pedges = $$("[data-e]", pf);
   const hm = ms => new Intl.DateTimeFormat("pt-BR", { timeZone: "America/Sao_Paulo", hour: "2-digit", minute: "2-digit", second: "2-digit" }).format(new Date(ms));
   let pipe = null, pipeAt = -1, pipeST = null;
-  const pipeLog = () => {
-    const s = STEPS[pipeAt], box = pcaps[pipeAt] && $(".pcap-log", pcaps[pipeAt]);
+  const pipeLog = (at = pipeAt) => {
+    const s = STEPS[at], box = pcaps[at] && $(".pcap-log", pcaps[at]);
     if (!box) return;
     const P = pipe ? pipe.pub() : { de: Date.now() - 330000, ate: Date.now() - 30000, now: Date.now() };
     const fill = t => t.replace("{de}", hm(P.de)).replace("{ate}", hm(P.ate)).replace("{agora}", hm(P.now || Date.now()));
@@ -845,24 +850,47 @@
   }));
   // o fluxograma tem um tamanho de desenho fixo e é encaixado na largura disponível
   // Na tela estreita ele não cabe legível: fica num tamanho que dá para ler e uma janela anda até os nós do passo
-  const PF_K = 0.8, PF_H = 132;
+  let pfK = 0.8, pfH = 132;
   let pfNarrow = false;
   pfPan = () => {
     if (!pfNarrow) return;
-    const s = STEPS[Math.max(0, pipeAt)] || STEPS[0], ns = (s.stats || (s.n || []).length > 3 ? ["api", "coleta"] : s.n || []).map(n => NODES[n]).filter(Boolean);
+    // f: os nós que a tela estreita enquadra quando os do passo não cabem juntos
+    const s = STEPS[Math.max(0, pipeAt)] || STEPS[0], ns = (s.stats ? ["api", "coleta"] : s.f || s.n || []).map(n => NODES[n]).filter(Boolean);
     const xs = ns.length ? ns.map(n => n[0] + 62) : [620], ys = ns.length ? ns.map(n => n[1] + 33) : [73];
     const cx = (Math.min(...xs) + Math.max(...xs)) / 2, cy = (Math.min(...ys) + Math.max(...ys)) / 2, cw = pf.parentElement.clientWidth;
-    const tx = Math.min(8, Math.max(cw - 1240 * PF_K - 8, cw / 2 - cx * PF_K)), ty = Math.min(10, Math.max(PF_H - 310 * PF_K, PF_H / 2 - cy * PF_K));
-    pf.style.transform = `translate3d(${tx.toFixed(1)}px, ${ty.toFixed(1)}px, 0) scale(${PF_K})`;
+    // se os nós enquadrados forem mais largos que a janela, o desenho encolhe até caberem inteiros
+    const k = Math.min(pfK, (cw - 24) / (Math.max(...xs) - Math.min(...xs) + 124));
+    const tx = Math.min(8, Math.max(cw - 1240 * k - 8, cw / 2 - cx * k)), ty = Math.min(10, Math.max(pfH - 310 * k, pfH / 2 - cy * k));
+    pf.style.transform = `translate3d(${tx.toFixed(1)}px, ${ty.toFixed(1)}px, 0) scale(${k.toFixed(4)})`;
   };
   const pfFit = () => {
     const box = pf.parentElement, cw = box.clientWidth;
     pfNarrow = cw < 700;
     box.classList.toggle("pan", pfNarrow); pf.classList.toggle("pan", pfNarrow);
-    if (pfNarrow) { box.style.height = `${PF_H}px`; pfPan(); return; }
+    if (pfNarrow) { const low = !wide() && pipeStage.clientHeight < 720; pfK = low ? 0.66 : 0.8; pfH = low ? 108 : 132; box.style.height = `${pfH}px`; pfPan(); return; }
     const k = Math.min(1, cw / 1240); pf.style.transform = `scale(${k.toFixed(4)})`; box.style.height = `${Math.round(310 * k)}px`;
   };
-  pfFit(); addEventListener("resize", pfFit);
+  // no celular o bloco 3D fica no vão entre o fluxograma e a legenda mais alta. Se o vão fica pequeno, a
+  // legenda perde o registro do flow (short) e o número grande (tiny); se ainda assim não cabe, o bloco sai (nocube)
+  const pipeFit = () => {
+    pfFit();
+    pipeStage.classList.remove("short", "tiny", "nocube");
+    if (wide() || pipeEl.classList.contains("flat")) { pipeStage.style.removeProperty("--cube-top"); pipeStage.style.removeProperty("--cube-h"); }
+    else {
+      pcaps.forEach((_, i) => pipeLog(i));
+      const box = pf.parentElement, top = box.offsetTop + box.offsetHeight + 4;
+      const room = () => pipeStage.clientHeight - 64 - Math.max(...pcaps.map(c => c.offsetHeight)) - 14 - top;
+      let r = room();
+      if (r < 150) { pipeStage.classList.add("short"); r = room(); }
+      if (r < 92) { pipeStage.classList.add("tiny"); r = room(); }
+      if (r < 92) pipeStage.classList.add("nocube");
+      pipeStage.style.setProperty("--cube-top", `${top}px`);
+      pipeStage.style.setProperty("--cube-h", `${Math.round(Math.max(92, Math.min(r, pipeStage.clientHeight * 0.42)))}px`);
+    }
+    if (pipe) pipe.resize();
+  };
+  pipeFit(); addEventListener("resize", pipeFit);
+  document.fonts && document.fonts.ready.then(pipeFit);
   // ocupação de cada estação na última leitura, na ordem da grade (13 colunas × 5 linhas)
   const pipeFill = () => pipe && pipe.setFill([...stations.values()].map(s => (s.bikes + s.free) ? s.bikes / (s.bikes + s.free) : null));
   if (hasGsap) pipeST = ScrollTrigger.create({ trigger: pipeRun, start: "top top", end: "bottom bottom", onUpdate: s => pipeStep(Math.min(PS - 1, Math.floor(s.progress * PS))) });
@@ -880,13 +908,13 @@
     let asked = false, seen = false;
     const loadPipe = () => {
       if (asked) return; asked = true;
-      import("./pipe.js?v=202611131200").then(m => {
+      import("./pipe.js?v=202611271200").then(m => {
         pipe = m.createPipe({ canvas: $("#pipeGL"), labels: lbl, reduce, stations: [...stations.values()].map(s => [s.x / 100, s.y / 100]), on: pipeOn });
         pipeFill(); pipe.pose(STEPS[Math.max(0, pipeAt)].pose); pipe.look(STEPS[Math.max(0, pipeAt)].look); pipe.setSpeed(pipeSpeed); pipeLid();
         if (seen) pipe.start();
-        addEventListener("resize", () => pipe.resize());
         pipeEl.classList.add("gl");
-      }).catch(() => pipeEl.classList.add("flat"));
+        pipeFit();
+      }).catch(() => { pipeEl.classList.add("flat"); pipeFit(); });
     };
     new IntersectionObserver(([e]) => { if (e.isIntersecting) loadPipe(); }, { rootMargin: "120% 0px" }).observe(pipeRun);
     new IntersectionObserver(([e]) => { seen = pipeSeen = e.isIntersecting; if (pipe) pipe[seen ? "start" : "stop"](); }).observe(pipeStage);
@@ -923,7 +951,7 @@
   const loadLab = () => {
     if (labOn) return; labOn = true;
     const f = document.createElement("iframe");
-    f.src = "lab.html?v=202611111620"; f.title = "Gêmeo simplificado e pipeline do NitBike";
+    f.src = "lab.html?v=202611271200"; f.title = "Gêmeo simplificado e pipeline do NitBike";
     labOrb.set({ state: "working", size: 20 }); $("span", labWait).textContent = "carregando o laboratório…";
     f.addEventListener("load", () => { labWait.classList.add("gone"); setTimeout(() => labWait.remove(), 400); }, { once: true });
     labFrame.insertBefore(f, labWait);
@@ -1287,7 +1315,10 @@
   // o grafo cabe sempre na altura da tela enquanto está grudado (o SVG acompanha a escala sozinho)
   const graphFit = () => {
     graph.style.transform = "";
-    const avail = innerHeight - 64 - 48, s = Math.min(1, avail / graph.offsetHeight);
+    // a altura da área presa (100svh), que no celular não muda com a barra do navegador; em tela baixa a folga
+    // de baixo é menor
+    const vh = $(".tools-pin").clientHeight || innerHeight, foot = !wide() && vh < 760 ? 16 : 48;
+    const s = Math.min(1, (vh - 64 - foot) / graph.offsetHeight);
     graph.style.transform = s < 1 ? `scale(${s.toFixed(3)})` : "";
   };
 

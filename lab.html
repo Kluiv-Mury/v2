@@ -2057,6 +2057,8 @@
       .city-banner button { font-size: .66rem; }
     
     }
+    /* quadro de menos de 320 px (celular de 320): as quatro abas passam a ter a largura do próprio texto */
+    @media (max-width: 319.98px) { .live-tabs { grid-template-columns: repeat(4, auto); gap: .1rem; padding: .2rem; } .live-tabs button { padding-inline: .15rem; font-size: .7rem; } }
     .city-rules { display: grid; gap: .4rem; padding: .7rem .8rem; border: 2px solid var(--line); border-radius: 12px; background: var(--paper); }
     .city-rules small, .city-cycle small { color: var(--muted); font: .7rem "Geist Mono", monospace; letter-spacing: .08em; text-transform: uppercase; }
     .city-rules div { display: flex; align-items: flex-start; gap: .55rem; font-size: .84rem; line-height: 1.4; }

@@ -459,6 +459,7 @@ export function createTrip({ canvas, stations, term, geo, layers, mapSrc, tagEls
   };
 
   let state = 0, explode = 0, mx = 0, my = 0, sx = 0, sy = 0, raf = 0, t0 = performance.now();
+  let rooms = [];   // onde começa a legenda de cada etapa, em px do palco (só pesa na tela estreita)
   // destaque de uma camada: as outras apagam e a escolhida sobe um pouco
   let focus = -1, hover = -1;
   const hl = layers.map(() => 1), up = layers.map(() => 0), fk = layers.map(() => 0);
@@ -516,9 +517,19 @@ export function createTrip({ canvas, stations, term, geo, layers, mapSrc, tagEls
     // a câmera respira; nas camadas ela gira devagar em volta da pilha
     const orbit = Math.sin(time * 0.16) * (0.06 + 0.2 * ss(4.2, 5, state)) + sx * 0.16;
     // tela estreita: quando as camadas se separam a pilha recua e desliza para a direita, abrindo uma coluna
-    // à esquerda para as etiquetas (antes elas caíam em cima do desenho)
-    if (narrow) camera.setViewOffset(W, H, -W * 0.2 * e, H * 0.15, W, H);
-    vp.sub(vt).multiplyScalar(pull * (narrow ? 1 + 0.22 * e : 1)).applyAxisAngle(camera.up, orbit).add(vt);
+    // à esquerda para as etiquetas (antes elas caíam em cima do desenho). A cena é centrada no vão entre a
+    // barra e a legenda da etapa; se o vão é baixo, a câmera recua para a pilha caber nele
+    let fit = 1;
+    if (narrow) {
+      let off = H * 0.15;
+      if (rooms.length) {
+        const r = rooms[i] + (rooms[Math.min(rooms.length - 1, i + 1)] - rooms[i]) * f;
+        off = Math.max(off, H / 2 - (64 + r) / 2);
+        fit = Math.min(1.6, Math.max(1, H * 0.34 / Math.max(1, r - 64)));
+      }
+      camera.setViewOffset(W, H, -W * 0.2 * e, off, W, H);
+    }
+    vp.sub(vt).multiplyScalar(pull * (narrow ? (1 + 0.3 * e) * fit : 1)).applyAxisAngle(camera.up, orbit).add(vt);
     vp.y += sy * -0.5;
     camera.position.copy(vp); camera.lookAt(vt);
 
@@ -610,5 +621,6 @@ export function createTrip({ canvas, stations, term, geo, layers, mapSrc, tagEls
     start() { if (raf) return; last = 0; lastF = 0; raf = requestAnimationFrame(frame); addEventListener("pointermove", onMove, { passive: true }); addEventListener("pointerdown", onDown, { passive: true }); },
     stop() { cancelAnimationFrame(raf); raf = 0; removeEventListener("pointermove", onMove); removeEventListener("pointerdown", onDown); },
     resize,
+    room(list) { rooms = list; },
   };
 }

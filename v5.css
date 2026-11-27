@@ -314,20 +314,38 @@ p { margin: 0; }
 @media (max-width: 860px) {
   .pipe-run { height: 820svh; }
   .pf-box { top: calc(var(--bar-h) + 6px); }
-  #pipeGL, .pipe-lbl { left: 0; width: 100%; top: 25%; height: 36%; }
+  /* o palco é dividido pela altura real, de cima para baixo: fluxograma, bloco 3D e legenda. As medidas vêm
+     do pipeFit (v5.js); os valores depois da vírgula só valem antes dele rodar */
+  #pipeGL, .pipe-lbl { left: 0; width: 100%; top: var(--cube-top, 25%); height: var(--cube-h, 36%); }
   .pipe-lbl i { display: none; }
   .pipe-lbl [data-k="gemeo"], .pipe-lbl [data-k="arcgis"] { display: none; }
   .pipe-caps { left: var(--gut); right: var(--gut); width: auto; bottom: 64px; isolation: isolate; }
-  /* um véu atrás do texto: nos passos mais longos ele sobe até a base da caixa 3D */
-  .pipe-caps::before { content: ""; position: absolute; z-index: -1; inset: -56px calc(var(--gut) * -1) -8px; background: linear-gradient(0deg, var(--ink) 72%, rgba(14, 13, 11, 0)); pointer-events: none; }
+  /* um véu atrás do texto, rente ao bloco 3D */
+  .pipe-caps::before { content: ""; position: absolute; z-index: -1; inset: -14px calc(var(--gut) * -1) -8px; background: linear-gradient(0deg, var(--ink) 92%, rgba(14, 13, 11, 0)); pointer-events: none; }
   .pcap h3 { font-size: clamp(1.6rem, 7vw, 2.2rem); }
   .pcap-p { font-size: .9rem; line-height: 1.5; }
   .pcap-st { display: none; }
   .pcap-note { display: none; }
-  .pipe-dots { left: var(--gut); right: auto; }
-  .pipe-speed { top: calc(25% + 6px); bottom: auto; right: var(--gut); }
+  /* pontos à esquerda e velocidade à direita, na mesma linha do rodapé: nada em cima do desenho */
+  .pipe-dots { left: var(--gut); right: auto; bottom: 20px; gap: 3px; }
+  .pipe-dots button { width: 16px; }
+  .pipe-speed { bottom: 13px; right: var(--gut); gap: 2px; padding: 3px; }
   .pipe-speed span { display: none; }
-  .pipe-speed button { min-width: 40px; height: 28px; }
+  .pipe-speed button { min-width: 32px; height: 28px; padding: 0 .35rem; }
+  /* tela baixa: sai o registro do flow; muito baixa: sai também o bloco 3D e a velocidade */
+  .pipe-stage.short .pcap-log, .pipe-stage.short .pcap-big small { display: none; }
+  .pipe-stage.short .pcap h3 { font-size: clamp(1.4rem, 6.2vw, 1.8rem); }
+  .pipe-stage.short .pcap .eyebrow { margin-bottom: .5rem; }
+  .pipe-stage.short .pcap-k { margin: .35rem 0 .5rem; }
+  .pipe-stage.short .pcap-p { font-size: .84rem; line-height: 1.45; }
+  .pipe-stage.short .pcap-big { margin-top: .6rem; }
+  .pipe-stage.tiny .pcap-big { display: none; }
+  .pipe-stage.nocube #pipeGL, .pipe-stage.nocube .pipe-lbl, .pipe-stage.nocube .pipe-speed { display: none; }
+}
+/* no celular os rótulos da folga e da limpeza descem para baixo do bloco, para não caírem em cima um do outro */
+@media (max-width: 600px) {
+  .pipe-lbl [data-k="folga"], .pipe-lbl [data-k="limpeza"] { translate: -50% 0; }
+  .pipe-lbl .pl-chip { display: none; }
 }
 .pipe.flat .pipe-run { height: auto; }
 .pipe.flat .pipe-stage { position: static; height: auto; padding-bottom: 60px; }
@@ -419,6 +437,17 @@ p { margin: 0; }
   .trip-rail b { display: none; }
   .trip-tag { font-size: var(--t-meta); }
   .trip-tag em { display: none; }
+  /* a itálica da segunda linha encostava na cedilha da primeira */
+  .trip-intro h2, .pipe-head h2, .pjs-head h2 { line-height: .96; }
+}
+/* celular baixo: a legenda encolhe para sobrar tela para a cena */
+@media (max-width: 860px) and (max-height: 700px) {
+  .trip-caps { bottom: 72px; }
+  .cap h3 { font-size: clamp(1.4rem, 6.2vw, 1.9rem); margin: .45rem 0 .5rem; }
+  .cap p { font-size: .84rem; line-height: 1.42; }
+  .cap-hud.keep { margin-top: .6rem; }
+  .cap-hud.keep .pill { min-height: 40px; }
+  .trip-rail { bottom: 12px; }
 }
 @media (max-height: 700px) and (min-width: 861px) { .cap-hud .code { font-size: .72rem; padding: .7rem .9rem; } .cap-layers li { padding: .28rem 0; } }
 /* sem WebGL ou sem rolagem animada: as etapas viram texto corrido */
@@ -541,6 +570,20 @@ p { margin: 0; }
 .chips { grid-column: 2; display: flex; flex-wrap: wrap; gap: .4rem; margin-top: .9rem; }
 .chips span { padding: .3rem .65rem; border-radius: 999px; border: 1px solid var(--line-2); font: 500 .74rem var(--f-mono); }
 @media (max-width: 640px) { .line-btn { grid-template-columns: 3.8rem minmax(0, 1fr) 1.4rem; } .line-w { display: none; } .line-in { grid-template-columns: 0 minmax(0, 1fr); gap: 0; } }
+/* o painel no celular e no tablet: cada partida vira um bloco (quando e situação em cima, destino e função embaixo) e as
+   plaquinhas se ajustam à largura, no lugar de uma tabela que só mostrava as duas primeiras colunas */
+@media (max-width: 1023.98px) {
+  .flap { overflow: visible; gap: 0; padding: 4px 12px; }
+  .flap-row.head { position: absolute; width: 1px; height: 1px; min-width: 0; overflow: hidden; clip-path: inset(50%); }
+  .flap-row { container-type: inline-size; grid-template-columns: auto auto; grid-template-areas: "when status" "to to" "what what"; justify-content: space-between; gap: .4rem .5rem; width: 100%; min-width: 0; padding: .85rem 0; }
+  .flap-row:last-child { border-bottom: 0; }
+  .flap-cells { grid-area: when; gap: 1px; }
+  .flap-cells:nth-child(2) { grid-area: to; }
+  .flap-cells:nth-child(3) { grid-area: what; }
+  .flap-cells:nth-child(4) { grid-area: status; }
+  .cell { width: min(13px, calc((100cqw - 22px) / 23)); height: 1.55rem; border-radius: 2px; font-size: min(.7rem, 3.2cqw); }
+  .flap-cells:nth-child(3) .cell { color: var(--mute); }
+}
 
 /* 06 · projetos: o creme entra aqui. Uma página por projeto, com a demonstração em 3D de CSS */
 .pjs { background: var(--cream); color: var(--ink); }
@@ -621,14 +664,20 @@ p { margin: 0; }
   .d3-phone { width: 230px; height: 430px; }
   .phone { border-radius: 36px; padding: 12px 10px; }
   .tg-b { font-size: .66rem; } .tg-t { font-size: .7rem; }
-  .c1 { left: -44px; } .c2 { right: -48px; } .c3 { left: -36px; }
+  /* os filtros saem do telefone só até onde há tela: o telefone tem 230 px e sobra (100vw - 230) / 2 de cada lado */
+  .c1 { left: max(-40px, calc(135px - 50vw)); top: 21%; transform: translateZ(30px); }
+  .c2 { right: max(-40px, calc(135px - 50vw)); transform: translateZ(40px); }
+  .c3 { left: max(-32px, calc(135px - 50vw)); transform: translateZ(80px); }
+  .ph-top small { font-size: .55rem; line-height: 1.35; white-space: normal; }
+  /* a casinha desce: as três chamadas do MCP ficavam por cima do telhado */
+  .d3-bk { margin-top: 12.5rem; }
 }
 
 /* 07 · ferramentas */
 .tools { padding: clamp(64px, 8vw, 120px) 0 0; }
 .tools-run { position: relative; margin-top: 1rem; }
 /* o grafo é preso pelo ScrollTrigger (position: fixed durante a rolagem), que funciona igual no Safari e no Chrome */
-.tools-pin { position: relative; height: 100vh; display: flex; align-items: center; padding-top: var(--bar-h); overflow: hidden; }
+.tools-pin { position: relative; height: 100vh; height: 100svh; display: flex; align-items: center; padding-top: var(--bar-h); overflow: hidden; }
 .tools-pin .wrap { display: flex; justify-content: center; }
 .tools-pin .graph { width: 100%; transform-origin: 50% 50%; }
 /* a esfera: os mesmos nomes, por cima do grafo, só transform e opacity por quadro */
@@ -694,7 +743,7 @@ p { margin: 0; }
 /* altura fixa: o texto muda a cada trabalho, e o grafo (grudado e centrado na tela) não pode pular junto */
 .g-say { grid-column: 1 / -1; height: calc(3 * 1.6em + 1rem); margin-top: 1.6rem; padding-top: 1rem; border-top: 1px solid var(--line); color: var(--mute); font: .8rem/1.6 var(--f-mono); overflow: hidden; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; }
 @media (max-width: 860px) {
-  .graph { grid-template-columns: minmax(0, 1fr) clamp(28px, 18vw, 180px) auto; }
+  .graph { grid-template-columns: auto minmax(28px, 1fr) auto; }
   .g-left button { font-size: .86rem; padding: .35rem .7rem; border-radius: 14px; line-height: 1.2; }
   .g-right button { font-size: .7rem; padding: .2rem .6rem; min-height: 30px; }
   .g-col button { gap: .4rem; }
@@ -703,6 +752,16 @@ p { margin: 0; }
   .sphere .sw { font-size: .86rem; padding: .35rem .7rem; line-height: 1.2; white-space: normal; }
   .sphere .sw em { border-radius: 14px; }
   .sphere .st { font-size: .7rem; padding: .2rem .6rem; min-height: 30px; }
+}
+/* celular baixo: as 21 ferramentas ficam mais juntas, para o grafo não precisar encolher até ficar ilegível */
+@media (max-width: 860px) and (max-height: 760px) {
+  .graph { margin-top: 0; }
+  .g-left { gap: 6px; }
+  .g-left button { min-height: 34px; font-size: .8rem; padding: .25rem .6rem; }
+  .g-right { gap: 2px; }
+  .g-right button, .sphere .st { min-height: 21px; padding: 0 .55rem; font-size: .66rem; }
+  .sphere .sw { font-size: .8rem; padding: .25rem .6rem; min-height: 34px; }
+  .g-say { height: calc(2 * 1.5em + .6rem); margin-top: .6rem; padding-top: .6rem; font-size: .72rem; line-height: 1.5; -webkit-line-clamp: 2; }
 }
 /* tela larga e baixa: a coluna de ferramentas cabe inteira na altura */
 @media (min-width: 861px) and (max-height: 980px) and (pointer: fine) {
@@ -714,7 +773,7 @@ p { margin: 0; }
 /* 08 · ponto final */
 .end { padding: clamp(64px, 8vw, 120px) 0 clamp(56px, 7vw, 100px); border-top: 1px solid var(--line); }
 /* o contato sobe por cima da esfera, que continua grudada e girando no mesmo lugar */
-.sc .end { position: relative; z-index: 2; margin-top: -100vh; background: var(--ink); box-shadow: 0 -40px 80px rgba(14, 13, 11, .85); }
+.sc .end { position: relative; z-index: 2; margin-top: -100vh; margin-top: -100svh;background: var(--ink); box-shadow: 0 -40px 80px rgba(14, 13, 11, .85); }
 .sc .tools-pin { z-index: 1; }
 .end-big { margin-bottom: clamp(2rem, 5vw, 4rem); font: 800 clamp(4.2rem, 15vw, 15rem)/.84 var(--f-display); font-variation-settings: "wdth" 80, "opsz" 96; letter-spacing: -.035em; }
 .end-big .ln { display: inline-block; vertical-align: top; }
@@ -725,7 +784,17 @@ p { margin: 0; }
 .end-mail span { color: var(--orange); font-size: .6em; }
 .end-links { display: flex; flex-wrap: wrap; gap: .5rem; margin-top: 1.8rem; }
 @media (max-width: 860px) { .end-grid { grid-template-columns: minmax(0, 1fr); } }
+/* em 320 px o "conversar?" passava da tela e a página arrastava para o lado */
+@media (max-width: 380px) { .end-big { font-size: 17.6vw; } .end-mail { font-size: 6.3vw; } }
+/* celular estreito e baixo: o nome da abertura acompanha a altura, para a linha ao vivo não entrar na barra */
+@media (max-width: 560px) and (max-height: 620px) { .hero-name { font-size: min(25vw, 12.6svh); } .hero-lead { font-size: .95rem; } }
+/* celular deitado: o nome em uma linha, para não sumir atrás da barra */
+@media (min-aspect-ratio: 3/2) and (max-height: 500px) { .hero-name { font-size: 20svh; } .hero-name .ln { display: inline-block; margin-right: .08em; } .hero-foot { margin-top: .6rem; padding-top: .7rem; } .hero-lead { font-size: .9rem; } .hero-live { margin-bottom: .5rem; } }
 .foot { padding: 1.6rem 0 2rem; border-top: 1px solid var(--line); color: var(--mute-2); font: .76rem var(--f-mono); }
+/* o rodapé passa por cima do grafo preso, junto com o contato: sem isso as ferramentas apareciam por trás dele */
+.sc .foot { position: relative; z-index: 2; background: var(--ink); }
+/* em tela alta e estreita o contato é menor que a tela: ele passa a ocupar a tela toda, para cobrir o grafo */
+@media (max-width: 1023.98px) { .sc .end { min-height: 100vh; min-height: 100svh; } }
 .foot-row { display: flex; flex-wrap: wrap; justify-content: space-between; gap: .6rem 2rem; }
 .toast { position: fixed; left: 50%; bottom: 24px; z-index: 60; padding: .7rem 1.1rem; border-radius: 999px; background: var(--cream); color: var(--ink); font: 500 .85rem var(--f-mono); opacity: 0; visibility: hidden; transform: translate(-50%, 16px); transition: transform .5s var(--ease), opacity .3s, visibility .3s; }
 .toast.on { opacity: 1; visibility: visible; transform: translate(-50%, 0); }
